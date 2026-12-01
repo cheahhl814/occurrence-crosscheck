@@ -149,6 +149,10 @@ realm-matrix battle test with real network-call evidence).
 
 ## Operational notes
 
+### Orchestrator `--ring-km` (added 2026-12-02)
+`bin/run-crosscheck.sh ... --ring-km R` now passes R to `occurrence_lookup.py` as its 5th argument, so the primary GBIF/OBIS counts are server-side filtered to records within R km (geodesic). Before this the orchestrator never passed it: counts covered the whole `--buffer-km` region and a "record within R km" verdict needed a separate manual `occurrence_lookup.py` call. Keep R equal to the viz `--near-km`. Omitting the flag keeps the old behaviour.
+
+
 Design decisions that constrain maintenance (see git history for how they landed):
 
 - **Ring geometry is geodesic.** The concordance ring (`--near-km R`) is a true great-circle

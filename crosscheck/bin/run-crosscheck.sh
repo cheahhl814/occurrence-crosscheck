@@ -5,7 +5,14 @@
 # Usage: bin/run-crosscheck.sh <input.csv> <realm> <marker> <out_dir> \
 #                              --user-email <email> \
 #                              [work_dir] \
-#                              [ --bbox MINLON MINLAT MAXLON MAXLAT | --buffer-km N | --buffer-deg D ]
+#                              [ --bbox MINLON MINLAT MAXLON MAXLAT | --buffer-km N | --buffer-deg D ] \
+#                              [ --ring-km R ]
+#
+# --ring-km R : geodesic concordance ring (km) passed to occurrence_lookup.py so the primary
+#               GBIF/OBIS counts are server-side filtered to records WITHIN R km of the site
+#               (v2.5.2 semantics). Without it the counts are region-wide (the --buffer-km
+#               fetch region) and cannot support a "record within R km" verdict. Keep R
+#               equal to the viz/verdict --near-km.
 #
 # Chain (hard order per PLAN §4/§7):
 #   preflight -> realm-router -> taxon-resolve -> fishbase-traits ->
@@ -25,6 +32,7 @@ shift 4
 # Parse --user-email (SP-4, mandatory) out of the remaining args.
 USER_EMAIL=""
 BUFFER_ARGS=()
+RING_KM=""
 while [ $# -gt 0 ]; do
   case "$1" in
     --user-email)
@@ -33,6 +41,14 @@ while [ $# -gt 0 ]; do
       ;;
     --user-email=*)
       USER_EMAIL="${1#--user-email=}"
+      shift
+      ;;
+    --ring-km)
+      RING_KM="${2:?--ring-km requires a value}"
+      shift 2
+      ;;
+    --ring-km=*)
+      RING_KM="${1#--ring-km=}"
       shift
       ;;
     *)
@@ -117,7 +133,7 @@ echo "== env-extract =="
 python3 "$SKILL_DIR/env-extract/env_extract.py" "$POINTS_CSV" "$ROUTING_JSON" "$PARAMS_JSON" "$WORK_DIR"
 
 echo "== occurrence-lookup =="
-python3 "$SKILL_DIR/crosscheck/occurrence_lookup.py" "$NAMES_FILE" "$ROUTING_JSON" "$PARAMS_JSON" "$WORK_DIR"
+python3 "$SKILL_DIR/crosscheck/occurrence_lookup.py" "$NAMES_FILE" "$ROUTING_JSON" "$PARAMS_JSON" "$WORK_DIR" ${RING_KM:+"$RING_KM"}
 
 echo "== crosscheck =="
 python3 "$SKILL_DIR/crosscheck/crosscheck.py" "$INPUT_CSV" "$WORK_DIR" "$ROUTING_JSON" "$PARAMS_JSON" "$OUT_DIR"
